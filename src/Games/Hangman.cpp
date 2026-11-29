@@ -23,8 +23,16 @@ std::string UppercaseWord(const std::string& text)
 const std::vector<std::string>& FallbackWords()
 {
     static const std::vector<std::string> words = {
-        "ARCADE", "COMPUTER", "GALAXY", "KEYBOARD", "PIXEL",
-        "RAYLIB", "ROCKET", "SNAKE", "TETRIS", "TREASURE"
+        "ARCADE", "COMPUTER", "GALAXY", "KEYBOARD", "PIXEL", "RAYLIB",
+        "ROCKET", "SNAKE", "TETRIS", "TREASURE", "ADVENTURE", "ALGORITHM",
+        "ANIMATION", "ASTEROID", "BUTTON", "CHALLENGE", "COLLISION", "CONSOLE",
+        "CREATIVE", "DIFFICULTY", "DRAGON", "DUNGEON", "ELECTRIC", "ENEMY",
+        "EXPLORE", "FANTASY", "FIREWORK", "FORTRESS", "FRIENDSHIP", "GAMING",
+        "HANGMAN", "HERO", "JOURNEY", "KNIGHT", "LASER", "LEVEL", "MAZE",
+        "MONSTER", "MOUNTAIN", "MYSTERY", "NETWORK", "NINJA", "OCEAN", "ORBIT",
+        "PENGUIN", "PUZZLE", "QUEST", "RESTART", "SCORE", "SHIELD", "SPACE",
+        "SPEED", "SPRING", "STARLIGHT", "STRATEGY", "SURVIVAL", "THUNDER",
+        "VICTORY", "WIZARD"
     };
     return words;
 }
@@ -172,36 +180,36 @@ void Hangman::Update(float)
 
 void Hangman::DrawGallows() const
 {
-    const Vector2 baseLeft = {88.0f, 414.0f};
-    const Vector2 baseRight = {254.0f, 414.0f};
-    const Vector2 poleBottom = {145.0f, 414.0f};
-    const Vector2 poleTop = {145.0f, 142.0f};
-    const Vector2 beamEnd = {254.0f, 142.0f};
-    const Vector2 ropeEnd = {254.0f, 174.0f};
+    const Vector2 baseLeft = {104.0f, 500.0f};
+    const Vector2 baseRight = {310.0f, 500.0f};
+    const Vector2 poleBottom = {174.0f, 500.0f};
+    const Vector2 poleTop = {174.0f, 168.0f};
+    const Vector2 beamEnd = {310.0f, 168.0f};
+    const Vector2 ropeEnd = {310.0f, 202.0f};
 
     DrawLineEx(baseLeft, baseRight, 6.0f, Theme::Line);
     DrawLineEx(poleBottom, poleTop, 6.0f, Theme::Line);
     DrawLineEx(poleTop, beamEnd, 6.0f, Theme::Line);
     DrawLineEx(beamEnd, ropeEnd, 6.0f, Theme::Line);
 
-    const Vector2 headCenter = {254.0f, 199.0f};
+    const Vector2 headCenter = {310.0f, 228.0f};
     if (mistakes_ >= 1) {
         DrawCircleLines(static_cast<int>(headCenter.x), static_cast<int>(headCenter.y), 25.0f, Theme::Text);
     }
     if (mistakes_ >= 2) {
-        DrawLineEx({254.0f, 224.0f}, {254.0f, 300.0f}, 6.0f, Theme::Text);
+        DrawLineEx({310.0f, 253.0f}, {310.0f, 340.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 3) {
-        DrawLineEx({254.0f, 242.0f}, {218.0f, 274.0f}, 6.0f, Theme::Text);
+        DrawLineEx({310.0f, 274.0f}, {266.0f, 314.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 4) {
-        DrawLineEx({254.0f, 242.0f}, {290.0f, 274.0f}, 6.0f, Theme::Text);
+        DrawLineEx({310.0f, 274.0f}, {354.0f, 314.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 5) {
-        DrawLineEx({254.0f, 300.0f}, {220.0f, 350.0f}, 6.0f, Theme::Text);
+        DrawLineEx({310.0f, 340.0f}, {268.0f, 402.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 6) {
-        DrawLineEx({254.0f, 300.0f}, {288.0f, 350.0f}, 6.0f, Theme::Bad);
+        DrawLineEx({310.0f, 340.0f}, {352.0f, 402.0f}, 6.0f, Theme::Bad);
     }
 }
 
@@ -257,7 +265,7 @@ void Hangman::Draw(const Font& font) const
         status = "You win!";
         statusColor = Theme::Good;
     } else if (state_ == State::Lost) {
-        status = "The word was " + word_;
+        status = "Answer: " + word_;
         statusColor = Theme::Bad;
     }
     Ui::DrawTextCentered(font, status, {376.0f, 202.0f, 376.0f, 42.0f},
@@ -277,7 +285,15 @@ void Hangman::Draw(const Font& font) const
         Ui::DrawTextCentered(font, state_ == State::Won ? "YOU WIN" : "GAME OVER",
                              {overlay.x + 16.0f, overlay.y + 22.0f, overlay.width - 32.0f, 46.0f},
                              (float)Theme::HeadingSize, state_ == State::Won ? Theme::Good : Theme::Bad);
-        Ui::DrawTextCentered(font, "ENTER or R to restart", {overlay.x + 16.0f, overlay.y + 82.0f,
+        if (state_ == State::Lost) {
+            Ui::DrawTextCentered(font, "Answer: " + word_,
+                                 {overlay.x + 16.0f, overlay.y + 82.0f, overlay.width - 32.0f, 36.0f},
+                                 (float)Theme::BodySize, Theme::Warn);
+        } else {
+            Ui::DrawTextCentered(font, "Great job!", {overlay.x + 16.0f, overlay.y + 82.0f,
+                                 overlay.width - 32.0f, 36.0f}, (float)Theme::BodySize, Theme::Good);
+        }
+        Ui::DrawTextCentered(font, "ENTER or R to restart", {overlay.x + 16.0f, overlay.y + 130.0f,
                              overlay.width - 32.0f, 30.0f}, (float)Theme::SmallSize, Theme::TextDim);
         Ui::Button(font, RestartButton(), "RESTART", Theme::Accent);
         Ui::Button(font, MenuButton(), "MENU", Theme::TextDim);

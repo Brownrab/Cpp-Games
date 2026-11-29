@@ -1,6 +1,6 @@
 # Raylib Arcade Collection (C++)
 
-A modular collection of classic arcade games written in modern C++17 with [Raylib](https://www.raylib.com/). Every game implements the shared `Game` interface and is launched from one 800x600 main menu.
+A modular collection of classic arcade games written in modern C++17 with [Raylib](https://www.raylib.com/). Every game implements the shared `Game` interface and is launched from one 1024x720 main menu.
 
 ## Games
 
@@ -44,7 +44,7 @@ cmake --build build -j$(nproc)
 - **All games:** `ESC` returns to the main menu.
 - **Guess the Number:** Type digits, `Backspace` deletes, `Enter` submits. Use `Tab` to switch range fields.
 - **Tic-Tac-Toe:** Click an empty cell. After a result, `Enter` or `R` starts a new round.
-- **Hangman:** Press `A-Z` or click a letter. After a result, `Enter` or `R` restarts.
+- **Hangman:** Press `A-Z` or click a letter. If you lose, the answer is shown in the result panel. After a result, `Enter` or `R` restarts.
 - **Snake:** Arrow keys/WASD move. After game over, `Enter` or `R` restarts.
 - **Tetris:** Arrow keys/A,D move, Up/W rotates, Down/S soft-drops, and Space hard-drops. After game over, `Enter` or `R` restarts.
 

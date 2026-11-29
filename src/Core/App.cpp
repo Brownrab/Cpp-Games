@@ -80,11 +80,11 @@ void App::Run() {
 }
 
 void App::UpdateMainMenu() {
-    float btnWidth = 320.0f;
-    float btnHeight = 44.0f;
-    float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
-    float startY = 130.0f;
-    float gap = 14.0f;
+    const float btnWidth = 420.0f;
+    const float btnHeight = 52.0f;
+    const float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
+    const float startY = 160.0f;
+    const float gap = 12.0f;
 
     for (int i = 0; i < 5; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
@@ -110,11 +110,11 @@ void App::UpdateMainMenu() {
 }
 
 void App::UpdateTicTacToeDifficulty() {
-    float btnWidth = 200.0f;
-    float btnHeight = 40.0f;
-    float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
-    float startY = 210.0f;
-    float gap = 12.0f;
+    const float btnWidth = 260.0f;
+    const float btnHeight = 48.0f;
+    const float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
+    const float startY = 236.0f;
+    const float gap = 30.0f;
 
     for (int i = 0; i < 3; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
@@ -138,8 +138,8 @@ void App::UpdateTicTacToeDifficulty() {
 void App::DrawTicTacToeDifficulty() const {
     DrawRectangle(0, 0, Theme::ScreenW, Theme::ScreenH, Fade(BLACK, 0.7f));
 
-    float panelW = 280.0f;
-    float panelH = 280.0f;
+    float panelW = 420.0f;
+    float panelH = 460.0f;
     Rectangle box = {(Theme::ScreenW - panelW) / 2.0f, (Theme::ScreenH - panelH) / 2.0f, panelW, panelH};
     Ui::DrawPanel(box);
 
@@ -149,11 +149,11 @@ void App::DrawTicTacToeDifficulty() const {
     Rectangle subArea = {box.x + 16, box.y + 58, box.width - 32, 26};
     Ui::DrawTextCentered(font_, "Choose AI difficulty", subArea, (float)Theme::SmallSize, Theme::TextDim);
 
-    float btnWidth = 200.0f;
-    float btnHeight = 40.0f;
+    float btnWidth = 260.0f;
+    float btnHeight = 48.0f;
     float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
-    float startY = 210.0f;
-    float gap = 12.0f;
+    float startY = 236.0f;
+    float gap = 30.0f;
 
     const char* diffNames[3] = {"Easy", "Medium", "Hard"};
     const char* diffDesc[3] = {
@@ -166,7 +166,7 @@ void App::DrawTicTacToeDifficulty() const {
     for (int i = 0; i < 3; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
         Ui::Button(font_, rec, diffNames[i], diffColors[i]);
-        Rectangle descRec = {btnX, rec.y + btnHeight + 2, btnWidth, 16};
+        Rectangle descRec = {btnX, rec.y + btnHeight + 2, btnWidth, 20};
         Ui::DrawTextCentered(font_, diffDesc[i], descRec, (float)Theme::SmallSize, Theme::TextDim);
     }
 
@@ -175,13 +175,16 @@ void App::DrawTicTacToeDifficulty() const {
 }
 
 void App::UpdateGuessNumberRange() {
-    Vector2 mousePos = GetMousePosition();
+    const Vector2 mousePos = GetMousePosition();
 
-    float inputW = 180.0f;
-    float inputH = 44.0f;
-    float inputX = (Theme::ScreenW - inputW) / 2.0f;
-    float startY = 210.0f;
-    float gap = 14.0f;
+    const float panelW = 420.0f;
+    const float panelH = 500.0f;
+    const float panelY = (Theme::ScreenH - panelH) / 2.0f;
+    const float inputW = 280.0f;
+    const float inputH = 52.0f;
+    const float inputX = (Theme::ScreenW - inputW) / 2.0f;
+    const float startY = panelY + 130.0f;
+    const float gap = 16.0f;
 
     Rectangle leftRec = {inputX, startY, inputW, inputH};
     Rectangle rightRec = {inputX, startY + inputH + gap, inputW, inputH};
@@ -242,9 +245,10 @@ void App::UpdateGuessNumberRange() {
 void App::DrawGuessNumberRange() const {
     DrawRectangle(0, 0, Theme::ScreenW, Theme::ScreenH, Fade(BLACK, 0.7f));
 
-    float panelW = 280.0f;
-    float panelH = 320.0f;
-    Rectangle box = {(Theme::ScreenW - panelW) / 2.0f, (Theme::ScreenH - panelH) / 2.0f, panelW, panelH};
+    const float panelW = 420.0f;
+    const float panelH = 500.0f;
+    const float panelY = (Theme::ScreenH - panelH) / 2.0f;
+    Rectangle box = {(Theme::ScreenW - panelW) / 2.0f, panelY, panelW, panelH};
     Ui::DrawPanel(box);
 
     Rectangle titleArea = {box.x + 16, box.y + 20, box.width - 32, 36};
@@ -253,11 +257,11 @@ void App::DrawGuessNumberRange() const {
     Rectangle subArea = {box.x + 16, box.y + 58, box.width - 32, 26};
     Ui::DrawTextCentered(font_, "Enter range [L, R] for Guess the Number", subArea, (float)Theme::SmallSize, Theme::TextDim);
 
-    float inputW = 180.0f;
-    float inputH = 44.0f;
-    float inputX = (Theme::ScreenW - inputW) / 2.0f;
-    float startY = 210.0f;
-    float gap = 14.0f;
+    const float inputW = 280.0f;
+    const float inputH = 52.0f;
+    const float inputX = (Theme::ScreenW - inputW) / 2.0f;
+    const float startY = box.y + 130.0f;
+    const float gap = 16.0f;
 
     Rectangle leftRec = {inputX, startY, inputW, inputH};
     Rectangle rightRec = {inputX, startY + inputH + gap, inputW, inputH};
@@ -353,10 +357,10 @@ void App::StartGame(int id)
 }
 
 void App::DrawMainMenu() const {
-    Rectangle titleArea = {(Theme::ScreenW - 600) / 2.0f, 32, 600, 50};
+    Rectangle titleArea = {(Theme::ScreenW - 700) / 2.0f, 42, 700, 58};
     Ui::DrawTextCentered(font_, "RAYLIB ARCADE", titleArea, (float)Theme::TitleSize, Theme::Accent);
 
-    Rectangle subtitleArea = {(Theme::ScreenW - 600) / 2.0f, 85, 600, 30};
+    Rectangle subtitleArea = {(Theme::ScreenW - 700) / 2.0f, 106, 700, 30};
     Ui::DrawTextCentered(font_, "Select a game to play", subtitleArea, (float)Theme::SmallSize, Theme::TextDim);
 
     const char* gameNames[5] = {
@@ -367,11 +371,11 @@ void App::DrawMainMenu() const {
         "Level 5: Tetris"
     };
 
-    float btnWidth = 320.0f;
-    float btnHeight = 44.0f;
-    float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
-    float startY = 130.0f;
-    float gap = 14.0f;
+    const float btnWidth = 420.0f;
+    const float btnHeight = 52.0f;
+    const float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
+    const float startY = 160.0f;
+    const float gap = 12.0f;
 
     for (int i = 0; i < 5; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
@@ -381,6 +385,6 @@ void App::DrawMainMenu() const {
     Rectangle exitRec = {btnX, startY + 5 * (btnHeight + gap) + 12.0f, btnWidth, btnHeight};
     Ui::Button(font_, exitRec, "Exit Arcade", Theme::Bad);
 
-    Rectangle hintRec = {0, Theme::ScreenH - 40, Theme::ScreenW, 30};
+    Rectangle hintRec = {0, Theme::ScreenH - 42, static_cast<float>(Theme::ScreenW), 30};
     Ui::DrawTextCentered(font_, "Press ESC during any game to return to main menu", hintRec, (float)Theme::SmallSize, Theme::TextDim);
 }

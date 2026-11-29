@@ -64,7 +64,7 @@ void DrawPanel(Rectangle rec) {
 
 void DrawOverlay(const Font& font, const std::string& title, const std::string& hint) {
     DrawRectangle(0, 0, Theme::ScreenW, Theme::ScreenH, Fade(BLACK, 0.75f));
-    
+
     Rectangle box = {(Theme::ScreenW - 440) / 2.0f, (Theme::ScreenH - 220) / 2.0f, 440, 220};
     DrawPanel(box);
 
