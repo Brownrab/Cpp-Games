@@ -30,6 +30,7 @@ private:
     void DrawMainMenu() const;
     void SetRangeInputFocus(bool left);
     bool TryStartGuessNumber();
+    void RestoreMenuWindow();
 
     AppState state_;
     std::unique_ptr<Game> currentGame_;
@@ -39,10 +40,11 @@ private:
     
     // TicTacToe difficulty settings
     TicTacToe::Difficulty ticTacToeDifficulty_;
+    TicTacToe::Mode ticTacToeMode_;
     
     // GuessNumber range settings
-    long long guessNumberL_;
-    long long guessNumberR_;
+    std::string guessNumberL_;
+    std::string guessNumberR_;
     bool inputGuessNumberL_;
     bool inputGuessNumberR_;
     std::string inputBufferL_;

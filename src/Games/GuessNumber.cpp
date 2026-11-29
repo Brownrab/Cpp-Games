@@ -1,118 +1,190 @@
 #include "Games/GuessNumber.hpp"
+
+#include "Core/BigNumber.hpp"
 #include "Core/Theme.hpp"
 #include "Core/Ui.hpp"
-#include <raylib.h>
-#include <chrono>
-#include <cstdlib>
-#include <random>
 
-GuessNumber::GuessNumber(long long l, long long r)
-    : rng_(std::chrono::steady_clock::now().time_since_epoch().count()) {
-    // Ensure valid range
-    if (l >= r) {
-        l = 1;
-        r = 100;
+#include <chrono>
+#include <random>
+#include <string>
+
+namespace
+{
+std::string MaxGuessValue()
+{
+    return std::string(Theme::GuessMaxValue);
+}
+
+std::string RandomBelow(const std::string& upperExclusive, std::mt19937_64& rng)
+{
+    const std::string upper = BigNumber::Normalize(upperExclusive);
+    if (upper == "1")
+    {
+        return "0";
     }
-    if (r > 1000000000000000000LL) { // 1e18
-        r = 1000000000000000000LL;
+
+    std::uniform_int_distribution<int> digitDistribution(0, 9);
+    while (true)
+    {
+        std::string candidate;
+        candidate.reserve(upper.size());
+        for (std::size_t index = 0; index < upper.size(); ++index)
+        {
+            candidate.push_back(static_cast<char>('0' + digitDistribution(rng)));
+        }
+
+        candidate = BigNumber::Normalize(candidate);
+        if (BigNumber::Compare(candidate, upper) < 0)
+        {
+            return candidate;
+        }
     }
+}
+
+}
+
+GuessNumber::GuessNumber(std::string l, std::string r)
+    : rng_(std::chrono::steady_clock::now().time_since_epoch().count())
+{
+    l = BigNumber::Normalize(l);
+    r = BigNumber::Normalize(r);
+
+    if (!BigNumber::IsUnsignedDecimal(l) ||
+        !BigNumber::IsUnsignedDecimal(r) ||
+        BigNumber::Compare(l, "1") < 0 ||
+        BigNumber::Compare(l, r) >= 0 ||
+        BigNumber::Compare(r, MaxGuessValue()) > 0)
+    {
+        l = "1";
+        r = "100";
+    }
+
     rangeL_ = l;
     rangeR_ = r;
     Init();
 }
 
-void GuessNumber::Init() {
-    std::uniform_int_distribution<long long> dist(rangeL_, rangeR_);
-    targetNumber_ = dist(rng_);
+void GuessNumber::Init()
+{
+    const std::string rangeSize = BigNumber::Add(
+        BigNumber::Subtract(rangeR_, rangeL_),
+        "1");
+    const std::string offset = RandomBelow(rangeSize, rng_);
+
+    targetNumber_ = BigNumber::Add(rangeL_, offset);
     attempts_ = 0;
-    feedback_ = "Guess a number between " + std::to_string(rangeL_) + " and " + std::to_string(rangeR_);
-    inputBuffer_ = "";
+    feedback_ = "Guess a number between " + rangeL_ + " and " + rangeR_;
+    inputBuffer_.clear();
     won_ = false;
     finished_ = false;
 }
 
-void GuessNumber::Update(float) {
-    if (won_) {
-        if (IsKeyPressed(KEY_ENTER)) finished_ = true;
+void GuessNumber::Update(float)
+{
+    if (won_)
+    {
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            finished_ = true;
+        }
         return;
     }
 
     int key = GetCharPressed();
-    while (key > 0) {
-        if (key >= '0' && key <= '9' && inputBuffer_.length() < 20) {
-            inputBuffer_ += (char)key;
+    while (key > 0)
+    {
+        if (key >= '0' && key <= '9' &&
+            inputBuffer_.size() < static_cast<std::size_t>(Theme::GuessMaxDigits))
+        {
+            inputBuffer_.push_back(static_cast<char>(key));
         }
         key = GetCharPressed();
     }
 
-    if (IsKeyPressed(KEY_BACKSPACE) && !inputBuffer_.empty()) {
+    if (IsKeyPressed(KEY_BACKSPACE) && !inputBuffer_.empty())
+    {
         inputBuffer_.pop_back();
     }
 
-    if (IsKeyPressed(KEY_ENTER) && !inputBuffer_.empty()) {
-        char* end = nullptr;
-        const long long guess = std::strtoll(inputBuffer_.c_str(), &end, 10);
-        if (end == inputBuffer_.c_str() || *end != '\0') {
-            inputBuffer_.clear();
-            return;
+    if (IsKeyPressed(KEY_ENTER) && !inputBuffer_.empty())
+    {
+        const std::string guess = BigNumber::Normalize(inputBuffer_);
+        ++attempts_;
+
+        const int comparison = BigNumber::Compare(guess, targetNumber_);
+        if (comparison < 0)
+        {
+            feedback_ = "Too Low!";
         }
-        attempts_++;
-        if (guess < targetNumber_) feedback_ = "Too Low!";
-        else if (guess > targetNumber_) feedback_ = "Too High!";
-        else {
-            feedback_ = "Win! Correct number: " + std::to_string(targetNumber_);
+        else if (comparison > 0)
+        {
+            feedback_ = "Too High!";
+        }
+        else
+        {
+            feedback_ = "Win! Correct number: " + targetNumber_;
             won_ = true;
         }
-        inputBuffer_ = "";
+        inputBuffer_.clear();
     }
 }
 
-void GuessNumber::Draw(const Font& font) const {
-    // Main panel centered
-    float panelW = 440.0f;
-    float panelH = 320.0f;
-    Rectangle box = {(Theme::ScreenW - panelW) / 2.0f, (Theme::ScreenH - panelH) / 2.0f, panelW, panelH};
+void GuessNumber::Draw(const Font& font) const
+{
+    const float screenWidth = static_cast<float>(GetScreenWidth());
+    const float screenHeight = static_cast<float>(GetScreenHeight());
+    const float panelWidth = screenWidth - 96.0f;
+    const float panelHeight = screenHeight - 96.0f;
+    const Rectangle box = {
+        (screenWidth - panelWidth) * 0.5f,
+        (screenHeight - panelHeight) * 0.5f,
+        panelWidth,
+        panelHeight
+    };
     Ui::DrawPanel(box);
 
-    // Title area
-    Rectangle titleArea = {box.x + 16, box.y + 20, box.width - 32, 40};
-    Ui::DrawTextCentered(font, "GUESS THE NUMBER", titleArea, (float)Theme::HeadingSize, Theme::Accent);
+    const Rectangle titleArea = {box.x + 24.0f, box.y + 24.0f, box.width - 48.0f, 46.0f};
+    Ui::DrawTextCentered(
+        font,
+        "GUESS THE NUMBER",
+        titleArea,
+        static_cast<float>(Theme::HeadingSize),
+        Theme::Accent);
 
-    // Range info
-    std::string rangeText = "Range: [" + std::to_string(rangeL_) + ", " + std::to_string(rangeR_) + "]";
-    Rectangle rangeArea = {box.x + 16, box.y + 60, box.width - 32, 30};
-    Ui::DrawTextCentered(font, rangeText, rangeArea, (float)Theme::SmallSize, Theme::TextDim);
+    const std::string rangeText = "Range: [" + rangeL_ + ", " + rangeR_ + "]";
+    const Rectangle rangeArea = {box.x + 32.0f, box.y + 78.0f, box.width - 64.0f, 42.0f};
+    Ui::DrawTextWrappedCentered(font, rangeText, rangeArea, 20.0f, Theme::TextDim);
 
-    // Feedback area
-    Rectangle feedbackArea = {box.x + 16, box.y + 90, box.width - 32, 50};
     Color feedbackColor = Theme::Text;
-    if (feedback_.find("Too High") != std::string::npos) feedbackColor = Theme::Warn;
-    else if (feedback_.find("Too Low") != std::string::npos) feedbackColor = Theme::Warn;
-    else if (feedback_.find("Win") != std::string::npos) feedbackColor = Theme::Good;
-    Ui::DrawTextCentered(font, feedback_, feedbackArea, (float)Theme::BodySize, feedbackColor);
-
-    // Attempts counter
-    std::string attemptText = "Attempts: " + std::to_string(attempts_);
-    Rectangle attemptsArea = {box.x + 16, box.y + 140, box.width - 32, 30};
-    Ui::DrawTextCentered(font, attemptText, attemptsArea, (float)Theme::SmallSize, Theme::TextDim);
-
-    // Input box
-    Rectangle inputRec = {box.x + 120, box.y + 185, 200, 56};
-    Ui::DrawPanel(inputRec);
-
-    // Show cursor blink when typing
-    std::string displayText = inputBuffer_.empty() ? "—" : inputBuffer_;
-    Ui::DrawTextCentered(font, displayText, inputRec, (float)Theme::HeadingSize, Theme::Accent);
-
-    // Instruction
-    Rectangle hintArea = {box.x + 16, box.y + 250, box.width - 32, 30};
-    if (won_) {
-        Ui::DrawTextCentered(font, "Press ENTER to return to menu", hintArea, (float)Theme::SmallSize, Theme::TextDim);
-    } else {
-        Ui::DrawTextCentered(font, "Type number & press ENTER to guess", hintArea, (float)Theme::SmallSize, Theme::TextDim);
+    if (feedback_.find("Too High") != std::string::npos ||
+        feedback_.find("Too Low") != std::string::npos)
+    {
+        feedbackColor = Theme::Warn;
     }
+    else if (feedback_.find("Win") != std::string::npos)
+    {
+        feedbackColor = Theme::Good;
+    }
+    const Rectangle feedbackArea = {box.x + 32.0f, box.y + 124.0f, box.width - 64.0f, 64.0f};
+    Ui::DrawTextWrappedCentered(font, feedback_, feedbackArea, 24.0f, feedbackColor);
+
+    const std::string attemptText = "Attempts: " + std::to_string(attempts_);
+    const Rectangle attemptsArea = {box.x + 32.0f, box.y + 190.0f, box.width - 64.0f, 32.0f};
+    Ui::DrawTextCentered(font, attemptText, attemptsArea, 18.0f, Theme::TextDim);
+
+    const Rectangle inputRec = {box.x + 32.0f, box.y + 238.0f, box.width - 64.0f, 110.0f};
+    Ui::DrawPanel(inputRec);
+    const std::string displayText = inputBuffer_.empty() ? "_" : inputBuffer_;
+    Ui::DrawTextWrappedCentered(font, displayText, inputRec, 30.0f, Theme::Accent);
+
+    const Rectangle hintArea = {box.x + 32.0f, box.y + 372.0f, box.width - 64.0f, 44.0f};
+    const std::string hint = won_
+        ? "Press ENTER to return to menu"
+        : "Type digits, use BACKSPACE, then press ENTER";
+    Ui::DrawTextCentered(font, hint, hintArea, 18.0f, Theme::TextDim);
 }
 
-bool GuessNumber::IsFinished() const {
+bool GuessNumber::IsFinished() const
+{
     return finished_;
 }

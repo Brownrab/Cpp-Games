@@ -1,4 +1,5 @@
 #include "Core/App.hpp"
+#include "Core/BigNumber.hpp"
 #include "Core/Theme.hpp"
 #include "Core/Ui.hpp"
 #include "Games/GuessNumber.hpp"
@@ -7,14 +8,21 @@
 #include "Games/Tetris.hpp"
 #include "Games/TicTacToe.hpp"
 #include <algorithm>
-#include <cerrno>
-#include <climits>
-#include <cstdlib>
+
+namespace
+{
+bool IsValidGuessRangeValue(const std::string& value)
+{
+    return BigNumber::IsUnsignedDecimal(value) &&
+        value.size() <= static_cast<std::size_t>(Theme::GuessMaxDigits);
+}
+}
 
 App::App()
     : state_(AppState::MainMenu), currentGameId_(0), running_(true),
       ticTacToeDifficulty_(TicTacToe::Difficulty::Hard),
-      guessNumberL_(1), guessNumberR_(100),
+      ticTacToeMode_(TicTacToe::Mode::Classic),
+      guessNumberL_("1"), guessNumberR_("100"),
       inputGuessNumberL_(false), inputGuessNumberR_(false) {
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
     InitWindow(Theme::ScreenW, Theme::ScreenH, "Raylib Arcade Collection");
@@ -42,6 +50,7 @@ void App::Run() {
         SetMouseCursor(MOUSE_CURSOR_DEFAULT);
 
         if (state_ == AppState::Playing && IsKeyPressed(KEY_ESCAPE)) {
+            RestoreMenuWindow();
             state_ = AppState::MainMenu;
             currentGame_.reset();
         }
@@ -56,6 +65,7 @@ void App::Run() {
         } else if (state_ == AppState::Playing && currentGame_) {
             currentGame_->Update(dt);
             if (currentGame_->IsFinished()) {
+                RestoreMenuWindow();
                 state_ = AppState::MainMenu;
                 currentGame_.reset();
             }
@@ -91,11 +101,12 @@ void App::UpdateMainMenu() {
         if (Ui::IsButtonClicked(rec)) {
             if (i == 0) {
                 state_ = AppState::SelectRange;
-                inputBufferL_ = std::to_string(guessNumberL_);
-                inputBufferR_ = std::to_string(guessNumberR_);
+                inputBufferL_ = guessNumberL_;
+                inputBufferR_ = guessNumberR_;
                 SetRangeInputFocus(true);
             } else if (i == 1) {
                 state_ = AppState::SelectDifficulty;
+                ticTacToeMode_ = TicTacToe::Mode::Classic;
             } else if (i >= 2) {
                 StartGame(i + 1);
             }
@@ -120,12 +131,30 @@ void App::UpdateTicTacToeDifficulty() {
         Rectangle rec = {btnX, startY + i * rowHeight, btnWidth, btnHeight};
         if (Ui::IsButtonClicked(rec)) {
             ticTacToeDifficulty_ = (TicTacToe::Difficulty)i;
+            ticTacToeMode_ = TicTacToe::Mode::Classic;
             StartGame(2);
             return;
         }
     }
 
-    Rectangle backRec = {btnX, startY + 3.0f * rowHeight + 4.0f, btnWidth, btnHeight};
+    const Rectangle fiveModeRec = {
+        btnX,
+        Theme::TicFiveModeY,
+        Theme::TicFiveModeW,
+        Theme::TicFiveModeH
+    };
+    if (Ui::IsButtonClicked(fiveModeRec)) {
+        ticTacToeMode_ = TicTacToe::Mode::FiveInARow;
+        StartGame(2);
+        return;
+    }
+
+    const Rectangle backRec = {
+        btnX,
+        Theme::TicBackY,
+        btnWidth,
+        btnHeight
+    };
     if (Ui::IsButtonClicked(backRec)) {
         state_ = AppState::MainMenu;
     }
@@ -144,10 +173,10 @@ void App::DrawTicTacToeDifficulty() const {
     Ui::DrawPanel(box);
 
     Rectangle titleArea = {box.x + 16, box.y + 20, box.width - 32, 36};
-    Ui::DrawTextCentered(font_, "SELECT DIFFICULTY", titleArea, (float)Theme::HeadingSize, Theme::Accent);
+    Ui::DrawTextCentered(font_, "SELECT TIC-TAC-TOE MODE", titleArea, (float)Theme::HeadingSize, Theme::Accent);
 
     Rectangle subArea = {box.x + 16, box.y + 58, box.width - 32, 26};
-    Ui::DrawTextCentered(font_, "Choose AI difficulty", subArea, (float)Theme::SmallSize, Theme::TextDim);
+    Ui::DrawTextCentered(font_, "Classic mode difficulty", subArea, (float)Theme::SmallSize, Theme::TextDim);
 
     const float btnWidth = Theme::DifficultyButtonW;
     const float btnHeight = Theme::DifficultyButtonH;
@@ -170,7 +199,20 @@ void App::DrawTicTacToeDifficulty() const {
         Ui::DrawTextCentered(font_, diffDesc[i], descRec, (float)Theme::SmallSize, Theme::TextDim);
     }
 
-    Rectangle backRec = {btnX, startY + 3.0f * rowHeight + 4.0f, btnWidth, btnHeight};
+    const Rectangle fiveModeRec = {
+        btnX,
+        Theme::TicFiveModeY,
+        Theme::TicFiveModeW,
+        Theme::TicFiveModeH
+    };
+    Ui::Button(font_, fiveModeRec, "5-IN-A-ROW", Theme::Bad);
+
+    const Rectangle backRec = {
+        btnX,
+        Theme::TicBackY,
+        btnWidth,
+        btnHeight
+    };
     Ui::Button(font_, backRec, "Back", Theme::TextDim);
 }
 
@@ -202,9 +244,11 @@ void App::UpdateGuessNumberRange() {
     int key = GetCharPressed();
     while (key > 0) {
         if (key >= '0' && key <= '9') {
-            if (inputGuessNumberL_ && inputBufferL_.length() < 19) {
+            if (inputGuessNumberL_ &&
+                inputBufferL_.size() < static_cast<std::size_t>(Theme::GuessMaxDigits)) {
                 inputBufferL_ += (char)key;
-            } else if (inputGuessNumberR_ && inputBufferR_.length() < 19) {
+            } else if (inputGuessNumberR_ &&
+                       inputBufferR_.size() < static_cast<std::size_t>(Theme::GuessMaxDigits)) {
                 inputBufferR_ += (char)key;
             }
         }
@@ -271,7 +315,12 @@ void App::DrawGuessNumberRange() const {
     
     Rectangle leftLabel = {box.x + 16, leftRec.y - 25, box.width - 32, 20};
     Ui::DrawTextCentered(font_, "L (min)", leftLabel, (float)Theme::SmallSize, Theme::TextDim);
-    Ui::DrawTextCentered(font_, inputBufferL_.empty() ? "1" : inputBufferL_, leftRec, (float)Theme::HeadingSize, Theme::Text);
+    Ui::DrawTextWrappedCentered(
+        font_,
+        inputBufferL_.empty() ? "1" : inputBufferL_,
+        leftRec,
+        (float)Theme::HeadingSize,
+        Theme::Text);
 
     Color rightBg = Theme::Panel;
     Color rightOutline = inputGuessNumberR_ ? Theme::Accent : Theme::Line;
@@ -280,8 +329,13 @@ void App::DrawGuessNumberRange() const {
     DrawRectangleRoundedLinesEx(rightRec, Theme::PanelRounding, 8, 2.0f, rightOutline);
     
     Rectangle rightLabel = {box.x + 16, rightRec.y - 25, box.width - 32, 20};
-    Ui::DrawTextCentered(font_, "R (max, <= 1e18)", rightLabel, (float)Theme::SmallSize, Theme::TextDim);
-    Ui::DrawTextCentered(font_, inputBufferR_.empty() ? "100" : inputBufferR_, rightRec, (float)Theme::HeadingSize, Theme::Text);
+    Ui::DrawTextCentered(font_, "R (max, <= 10^64)", rightLabel, (float)Theme::SmallSize, Theme::TextDim);
+    Ui::DrawTextWrappedCentered(
+        font_,
+        inputBufferR_.empty() ? "100" : inputBufferR_,
+        rightRec,
+        (float)Theme::HeadingSize,
+        Theme::Text);
 
     Rectangle startRec = {inputX, Theme::RangeButtonY, inputW, inputH};
     Ui::Button(font_, startRec, "Start Game", Theme::Accent);
@@ -298,25 +352,18 @@ void App::SetRangeInputFocus(bool left)
 
 bool App::TryStartGuessNumber()
 {
-    auto parseRangeValue = [](const std::string& text, long long fallback, long long& value) {
-        if (text.empty()) {
-            value = fallback;
-            return true;
-        }
-        char* end = nullptr;
-        errno = 0;
-        const long long parsed = std::strtoll(text.c_str(), &end, 10);
-        if (errno == ERANGE || end == text.c_str() || *end != '\0') {
-            return false;
-        }
-        value = parsed;
-        return true;
-    };
+    const std::string left = inputBufferL_.empty()
+        ? "1"
+        : BigNumber::Normalize(inputBufferL_);
+    const std::string right = inputBufferR_.empty()
+        ? "100"
+        : BigNumber::Normalize(inputBufferR_);
 
-    long long left = 0;
-    long long right = 0;
-    if (!parseRangeValue(inputBufferL_, 1, left) || !parseRangeValue(inputBufferR_, 100, right) ||
-        left < 1 || left >= right || right > 1000000000000000000LL) {
+    if (!IsValidGuessRangeValue(left) ||
+        !IsValidGuessRangeValue(right) ||
+        BigNumber::Compare(left, "1") < 0 ||
+        BigNumber::Compare(left, right) >= 0 ||
+        BigNumber::Compare(right, Theme::GuessMaxValue) > 0) {
         return false;
     }
     guessNumberL_ = left;
@@ -330,10 +377,11 @@ void App::StartGame(int id)
     currentGameId_ = id;
     switch (id) {
         case 1:
+            SetWindowSize(Theme::GuessScreenW, Theme::GuessScreenH);
             currentGame_ = std::make_unique<GuessNumber>(guessNumberL_, guessNumberR_);
             break;
         case 2:
-            currentGame_ = std::make_unique<TicTacToe>(ticTacToeDifficulty_);
+            currentGame_ = std::make_unique<TicTacToe>(ticTacToeDifficulty_, ticTacToeMode_);
             break;
         case 3:
             currentGame_ = std::make_unique<Hangman>();
@@ -350,6 +398,14 @@ void App::StartGame(int id)
     }
     if (currentGame_) {
         state_ = AppState::Playing;
+    }
+}
+
+void App::RestoreMenuWindow()
+{
+    if (GetScreenWidth() != Theme::ScreenW || GetScreenHeight() != Theme::ScreenH)
+    {
+        SetWindowSize(Theme::ScreenW, Theme::ScreenH);
     }
 }
 

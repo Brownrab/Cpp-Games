@@ -1,5 +1,6 @@
 #include "Core/Ui.hpp"
 #include <algorithm>
+#include <vector>
 
 namespace Ui {
 
@@ -57,6 +58,53 @@ void DrawTextCentered(const Font& font, const std::string& text, Rectangle area,
     float x = area.x + (area.width - textSize.x) * 0.5f;
     float y = area.y + (area.height - textSize.y) * 0.5f;
     DrawTextEx(font, text.c_str(), {x, y}, currentSize, spacing, color);
+}
+
+void DrawTextWrappedCentered(
+    const Font& font,
+    const std::string& text,
+    Rectangle area,
+    float size,
+    Color color) {
+    if (text.empty()) return;
+
+    const float maxWidth = std::max(12.0f, area.width - 16.0f);
+    const float lineHeight = size + 4.0f;
+    const float spacing = size / 12.0f;
+    std::vector<std::string> lines;
+    std::string currentLine;
+
+    for (char character : text) {
+        const std::string candidate = currentLine + character;
+        if (!currentLine.empty() &&
+            MeasureTextEx(font, candidate.c_str(), size, spacing).x > maxWidth) {
+            lines.push_back(currentLine);
+            currentLine.clear();
+        }
+        currentLine += character;
+    }
+    if (!currentLine.empty()) lines.push_back(currentLine);
+
+    float currentSize = size;
+    float currentLineHeight = lineHeight;
+    const float maxHeight = std::max(12.0f, area.height - 4.0f);
+    const float totalHeight = currentLineHeight * static_cast<float>(lines.size());
+    if (totalHeight > maxHeight && totalHeight > 0.0f) {
+        currentSize *= maxHeight / totalHeight;
+        currentLineHeight = currentSize + 4.0f;
+    }
+
+    float y = area.y + (area.height - currentLineHeight * static_cast<float>(lines.size())) * 0.5f;
+    for (const std::string& line : lines) {
+        const float currentSpacing = currentSize / 12.0f;
+        const Vector2 textSize = MeasureTextEx(font, line.c_str(), currentSize, currentSpacing);
+        const Vector2 position = {
+            area.x + (area.width - textSize.x) * 0.5f,
+            y + (currentLineHeight - textSize.y) * 0.5f
+        };
+        DrawTextEx(font, line.c_str(), position, currentSize, currentSpacing, color);
+        y += currentLineHeight;
+    }
 }
 
 void DrawPanel(Rectangle rec) {

@@ -6,6 +6,11 @@ namespace Theme
 {
     inline constexpr int ScreenW = 800;
     inline constexpr int ScreenH = 600;
+    inline constexpr int GuessScreenW = 1200;
+    inline constexpr int GuessScreenH = 700;
+    inline constexpr int GuessMaxDigits = 65;
+    inline constexpr char GuessMaxValue[] =
+        "10000000000000000000000000000000000000000000000000000000000000000";
 
     inline constexpr Color Background = {18, 20, 28, 255};
     inline constexpr Color Panel = {30, 34, 48, 255};
@@ -43,13 +48,23 @@ namespace Theme
     inline constexpr float MenuButtonGap = 8.0f;
 
     inline constexpr float DifficultyPanelW = 400.0f;
-    inline constexpr float DifficultyPanelH = 420.0f;
+    inline constexpr float DifficultyPanelH = 440.0f;
     inline constexpr float DifficultyPanelY = (ScreenH - DifficultyPanelH) / 2.0f;
     inline constexpr float DifficultyButtonW = 240.0f;
     inline constexpr float DifficultyButtonH = 42.0f;
     inline constexpr float DifficultyButtonX = (ScreenW - DifficultyButtonW) / 2.0f;
     inline constexpr float DifficultyStartY = 205.0f;
     inline constexpr float DifficultyRowH = 70.0f;
+    inline constexpr float TicFiveModeY = DifficultyStartY + 3.0f * DifficultyRowH + 4.0f;
+    inline constexpr float TicBackY = TicFiveModeY + DifficultyButtonH + 8.0f;
+    inline constexpr float TicFiveModeW = DifficultyButtonW;
+    inline constexpr float TicFiveModeH = DifficultyButtonH;
+    inline constexpr int TicFiveInitialRadius = 25;
+    inline constexpr int TicFiveExpansionRadius = 20;
+    inline constexpr float TicFiveInitialCellSize = 22.0f;
+    inline constexpr float TicFiveMinCellSize = 8.0f;
+    inline constexpr float TicFiveMaxCellSize = 48.0f;
+    inline constexpr float TicFiveGridLineAlpha = 0.55f;
 
     inline constexpr float RangePanelW = 440.0f;
     inline constexpr float RangePanelH = 500.0f;

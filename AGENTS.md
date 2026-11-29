@@ -6,6 +6,7 @@
 - **Graphics & Audio Library:** **Raylib** (`<raylib.h>`). Use Raylib's built-in window, input (`IsKeyPressed`, `GetMousePosition`), 2D drawing (`DrawRectangle`, `DrawTextEx`), and timing (`GetFrameTime`, `SetTargetFPS(60)`) APIs.
 - **Forbidden:** Do NOT use `<conio.h>`, `<windows.h>`, `system("clear")`, or raw POSIX `<termios.h>`.
 - **Core Objective:** Build a modular, object-oriented arcade game collection launched from a unified Main Menu, progressing from simple logic games to real-time 2D games.
+- **Current status:** All five roadmap games are implemented. The Main Menu and every game except Guess the Number use the fixed 800x600 layout; Guess the Number temporarily uses a wider game window and restores 800x600 when it exits.
 
 ## 2. Directory Structure
 ```text
@@ -45,8 +46,8 @@ raylib-arcade/
 ## 4. Progressive Game Roadmap
 Implement games in order, sharing a consistent resolution (800x600) and allowing ESC or a UI button to return to the Main Menu.
 
-- **Level 1 — Guess the Number:** `std::mt19937`, keyboard digit input (`GetCharPressed`), attempt counter, visual feedback ("Too High" / "Too Low" / "Win").
-- **Level 2 — Tic-Tac-Toe:** `std::array<Cell, 9>`, mouse cell hover/click (`CheckCollisionPointRec`), win-line highlight, unbeatable Minimax AI mode.
+- **Level 1 — Guess the Number:** Decimal-string integer arithmetic, `std::mt19937_64`, keyboard digit input (`GetCharPressed`), attempt counter, and visual feedback ("Too High" / "Too Low" / "Win"). The range supports `1 <= L < R <= 10^64`; long values are wrapped and scaled in the UI.
+- **Level 2 — Tic-Tac-Toe:** Classic `std::array<Cell, 9>` mode with mouse cell hover/click (`CheckCollisionPointRec`), win-line highlight, and Minimax AI. Also includes a 5-in-a-row mode, always using the hardest AI behavior, with a sparse expanding board, five-cell line detection, right-drag camera panning, and mouse-wheel zoom.
 - **Level 3 — Hangman:** `<fstream>` word loader (with hardcoded fallback list if file missing), `std::unordered_set<char>`, on-screen clickable/keyboard A-Z letters, progressive Raylib primitives for gallows.
 - **Level 4 — Real-Time Snake:** Accumulator timer (`float moveTimer += GetFrameTime()`), `std::deque<Vector2>`, input buffer to prevent 180-degree self-collision, grid rendering & score tracking.
 - **Level 5 — Tetris:** 2D board grid, 4x4 tetromino rotation matrices, wall/floor/stack collision checks, row clearing, and next-piece preview box.
@@ -67,7 +68,8 @@ Goal: a clean, readable, consistent look across all games. All visual constants 
 
 ### 6.1 Window & Rendering Setup (in `App`)
 - Before `InitWindow`: `SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);` (anti-aliased shapes, no tearing).
-- Resolution fixed at 800x600; layout is computed from `Theme::ScreenW` / `Theme::ScreenH`, not magic numbers.
+- Resolution is fixed at 800x600 for the Main Menu, selectors, and other games. Guess the Number temporarily uses `Theme::GuessScreenW` x `Theme::GuessScreenH`, then restores the menu resolution on exit. Layout is computed from Theme constants or the current screen size, not magic numbers.
+- Tic-Tac-Toe 5-in-a-row keeps the shared window size but uses a virtual large/infinite coordinate space. It starts with a 50x50 playable region and expands by 20 cells around played positions; only sparse occupied cells are stored.
 - Clear every frame with `Theme::Background`. Draw order: background → board/world → UI/HUD → overlays (pause, game over).
 - Use `DrawFPS` only behind a debug flag; never in release visuals.
 
@@ -110,6 +112,7 @@ Rules:
 Implement once, reuse everywhere:
 - `bool Button(const Font&, Rectangle, const std::string& label)` — draws the button, returns true on click.
 - `void DrawTextCentered(const Font&, const std::string&, Rectangle area, float size, Color)`.
+- `void DrawTextWrappedCentered(const Font&, const std::string&, Rectangle area, float size, Color)` for long numeric strings and other constrained labels.
 - `void DrawPanel(Rectangle)`.
 - `void DrawOverlay(const Font&, const std::string& title, const std::string& hint)` — semi-transparent `Fade(BLACK, 0.6f)` full-screen layer with centered message for win / lose / game over.
 
