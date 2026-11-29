@@ -43,7 +43,7 @@ Rectangle KeyboardButton(int index)
     constexpr float buttonHeight = Theme::HangKeyH;
     constexpr float gap = Theme::HangKeyGap;
     constexpr float keyboardX = Theme::HangKeyboardX + 10.0f;
-    constexpr float keyboardY = Theme::HangKeyboardY + 16.0f;
+    constexpr float keyboardY = Theme::HangKeyboardKeysY;
     constexpr int rowSizes[3] = {9, 9, 8};
 
     int row = 0;
@@ -58,15 +58,20 @@ Rectangle KeyboardButton(int index)
             buttonWidth, buttonHeight};
 }
 
-Rectangle RestartButton()
-{
-    return {Theme::HangKeyboardX, Theme::HangButtonY, Theme::HangButtonW, Theme::HangButtonH};
-}
-
 Rectangle MenuButton()
 {
     return {Theme::HangKeyboardX + Theme::HangKeyboardW - Theme::HangButtonW, Theme::HangButtonY,
             Theme::HangButtonW, Theme::HangButtonH};
+}
+
+Rectangle OverlayRestartButton()
+{
+    return {Theme::OverlayButtonX, Theme::OverlayRestartY, Theme::OverlayButtonW, Theme::OverlayButtonH};
+}
+
+Rectangle OverlayMenuButton()
+{
+    return {Theme::OverlayButtonX, Theme::OverlayMenuY, Theme::OverlayButtonW, Theme::OverlayButtonH};
 }
 
 } // namespace
@@ -148,9 +153,9 @@ void Hangman::Update(float)
         } else if (IsKeyPressed(KEY_M) || IsKeyPressed(KEY_ESCAPE)) {
             finished_ = true;
         }
-        if (Ui::IsButtonClicked(RestartButton())) {
+        if (Ui::IsButtonClicked(OverlayRestartButton())) {
             ResetRound();
-        } else if (Ui::IsButtonClicked(MenuButton())) {
+        } else if (Ui::IsButtonClicked(OverlayMenuButton())) {
             finished_ = true;
         }
         return;
@@ -180,36 +185,36 @@ void Hangman::Update(float)
 
 void Hangman::DrawGallows() const
 {
-    const Vector2 baseLeft = {104.0f, 500.0f};
-    const Vector2 baseRight = {310.0f, 500.0f};
-    const Vector2 poleBottom = {174.0f, 500.0f};
-    const Vector2 poleTop = {174.0f, 168.0f};
-    const Vector2 beamEnd = {310.0f, 168.0f};
-    const Vector2 ropeEnd = {310.0f, 202.0f};
+    const Vector2 baseLeft = {72.0f, 462.0f};
+    const Vector2 baseRight = {292.0f, 462.0f};
+    const Vector2 poleBottom = {142.0f, 462.0f};
+    const Vector2 poleTop = {142.0f, 130.0f};
+    const Vector2 beamEnd = {292.0f, 130.0f};
+    const Vector2 ropeEnd = {292.0f, 164.0f};
 
     DrawLineEx(baseLeft, baseRight, 6.0f, Theme::Line);
     DrawLineEx(poleBottom, poleTop, 6.0f, Theme::Line);
     DrawLineEx(poleTop, beamEnd, 6.0f, Theme::Line);
     DrawLineEx(beamEnd, ropeEnd, 6.0f, Theme::Line);
 
-    const Vector2 headCenter = {310.0f, 228.0f};
+    const Vector2 headCenter = {292.0f, 190.0f};
     if (mistakes_ >= 1) {
         DrawCircleLines(static_cast<int>(headCenter.x), static_cast<int>(headCenter.y), 25.0f, Theme::Text);
     }
     if (mistakes_ >= 2) {
-        DrawLineEx({310.0f, 253.0f}, {310.0f, 340.0f}, 6.0f, Theme::Text);
+        DrawLineEx({292.0f, 215.0f}, {292.0f, 302.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 3) {
-        DrawLineEx({310.0f, 274.0f}, {266.0f, 314.0f}, 6.0f, Theme::Text);
+        DrawLineEx({292.0f, 236.0f}, {248.0f, 276.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 4) {
-        DrawLineEx({310.0f, 274.0f}, {354.0f, 314.0f}, 6.0f, Theme::Text);
+        DrawLineEx({292.0f, 236.0f}, {326.0f, 276.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 5) {
-        DrawLineEx({310.0f, 340.0f}, {268.0f, 402.0f}, 6.0f, Theme::Text);
+        DrawLineEx({292.0f, 302.0f}, {250.0f, 364.0f}, 6.0f, Theme::Text);
     }
     if (mistakes_ >= 6) {
-        DrawLineEx({310.0f, 340.0f}, {352.0f, 402.0f}, 6.0f, Theme::Bad);
+        DrawLineEx({292.0f, 302.0f}, {326.0f, 364.0f}, 6.0f, Theme::Bad);
     }
 }
 
@@ -256,7 +261,7 @@ void Hangman::Draw(const Font& font) const
         displayWord += IsGuessed(letter) ? letter : '_';
         displayWord += ' ';
     }
-    Ui::DrawTextCentered(font, displayWord, {376.0f, 132.0f, 376.0f, 58.0f},
+    Ui::DrawTextCentered(font, displayWord, {368.0f, 126.0f, 384.0f, 58.0f},
                          (float)Theme::HeadingSize, Theme::Text);
 
     Color statusColor = Theme::Accent;
@@ -268,9 +273,9 @@ void Hangman::Draw(const Font& font) const
         status = "Answer: " + word_;
         statusColor = Theme::Bad;
     }
-    Ui::DrawTextCentered(font, status, {376.0f, 202.0f, 376.0f, 42.0f},
+    Ui::DrawTextCentered(font, status, {368.0f, 190.0f, 384.0f, 42.0f},
                          (float)Theme::BodySize, statusColor);
-    Ui::DrawTextCentered(font, "Click a letter or press A-Z", {376.0f, 256.0f, 376.0f, 24.0f},
+    Ui::DrawTextCentered(font, "Click a letter or press A-Z", {368.0f, 238.0f, 384.0f, 24.0f},
                          (float)Theme::SmallSize, Theme::TextDim);
     DrawKeyboard(font);
 
@@ -295,8 +300,8 @@ void Hangman::Draw(const Font& font) const
         }
         Ui::DrawTextCentered(font, "ENTER or R to restart", {overlay.x + 16.0f, overlay.y + 130.0f,
                              overlay.width - 32.0f, 30.0f}, (float)Theme::SmallSize, Theme::TextDim);
-        Ui::Button(font, RestartButton(), "RESTART", Theme::Accent);
-        Ui::Button(font, MenuButton(), "MENU", Theme::TextDim);
+        Ui::Button(font, OverlayRestartButton(), "RESTART", Theme::Accent);
+        Ui::Button(font, OverlayMenuButton(), "MENU", Theme::TextDim);
     }
 }
 

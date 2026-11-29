@@ -37,17 +37,19 @@ void DrawTextCentered(const Font& font, const std::string& text, Rectangle area,
     if (text.empty()) return;
 
     float currentSize = size;
-    float maxW = area.width - 16.0f; // 8px padding on each side
-    if (maxW < 10.0f) maxW = area.width;
+    const float maxWidth = std::max(12.0f, area.width - 16.0f);
+    const float maxHeight = std::max(12.0f, area.height - 8.0f);
 
     float spacing = currentSize / 12.0f;
     Vector2 textSize = MeasureTextEx(font, text.c_str(), currentSize, spacing);
+    if (textSize.x > maxWidth && textSize.x > 0.0f) {
+        currentSize *= maxWidth / textSize.x;
+    }
 
-    // Auto scale down if text exceeds area width
-    if (textSize.x > maxW && textSize.x > 0.0f) {
-        float scale = maxW / textSize.x;
-        currentSize *= scale;
-        if (currentSize < 12.0f) currentSize = 12.0f;
+    spacing = currentSize / 12.0f;
+    textSize = MeasureTextEx(font, text.c_str(), currentSize, spacing);
+    if (textSize.y > maxHeight && textSize.y > 0.0f) {
+        currentSize *= maxHeight / textSize.y;
         spacing = currentSize / 12.0f;
         textSize = MeasureTextEx(font, text.c_str(), currentSize, spacing);
     }
@@ -65,13 +67,13 @@ void DrawPanel(Rectangle rec) {
 void DrawOverlay(const Font& font, const std::string& title, const std::string& hint) {
     DrawRectangle(0, 0, Theme::ScreenW, Theme::ScreenH, Fade(BLACK, 0.75f));
 
-    Rectangle box = {(Theme::ScreenW - 440) / 2.0f, (Theme::ScreenH - 220) / 2.0f, 440, 220};
+    Rectangle box = {Theme::OverlayX, Theme::OverlayY, Theme::OverlayW, Theme::OverlayH};
     DrawPanel(box);
 
-    Rectangle titleArea = {box.x + 16, box.y + 35, box.width - 32, 50};
+    Rectangle titleArea = {box.x + 16, box.y + 25, box.width - 32, 50};
     DrawTextCentered(font, title, titleArea, (float)Theme::HeadingSize, Theme::Good);
 
-    Rectangle hintArea = {box.x + 16, box.y + 115, box.width - 32, 40};
+    Rectangle hintArea = {box.x + 16, box.y + 103, box.width - 32, 34};
     DrawTextCentered(font, hint, hintArea, (float)Theme::BodySize, Theme::TextDim);
 }
 

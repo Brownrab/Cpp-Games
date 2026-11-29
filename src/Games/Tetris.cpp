@@ -275,17 +275,17 @@ Rectangle Tetris::BoardRect() const
 
 Rectangle Tetris::MenuButtonRect() const
 {
-    return {static_cast<float>(Theme::TetrisMenuX), static_cast<float>(Theme::TetrisMenuY), 160.0f, 40.0f};
+    return {Theme::TetrisMenuX, Theme::TetrisMenuY, Theme::TetrisMenuW, Theme::TetrisMenuH};
 }
 
 Rectangle Tetris::RestartButtonRect() const
 {
-    return {static_cast<float>(Theme::TetrisButtonX), static_cast<float>(Theme::TetrisRestartY), 250.0f, 48.0f};
+    return {Theme::TetrisButtonX, Theme::TetrisRestartY, Theme::OverlayButtonW, Theme::OverlayButtonH};
 }
 
 Rectangle Tetris::GameOverMenuButtonRect() const
 {
-    return {static_cast<float>(Theme::TetrisButtonX), static_cast<float>(Theme::TetrisMenuOverlayY), 250.0f, 48.0f};
+    return {Theme::TetrisButtonX, Theme::TetrisMenuOverlayY, Theme::OverlayButtonW, Theme::OverlayButtonH};
 }
 
 Color Tetris::PieceColor(Cell type)
@@ -367,15 +367,15 @@ void Tetris::Draw(const Font& font) const
     const Rectangle side = {static_cast<float>(Theme::TetrisSideX), static_cast<float>(Theme::TetrisSideY),
                             static_cast<float>(Theme::TetrisSideW), static_cast<float>(Theme::TetrisSideH)};
     Ui::DrawPanel(side);
-    Ui::DrawTextCentered(font, "NEXT", {side.x + 20.0f, side.y + 20.0f, 140.0f, 30.0f},
+    Ui::DrawTextCentered(font, "NEXT", {side.x + 20.0f, side.y + 20.0f, side.width - 40.0f, 30.0f},
                          static_cast<float>(Theme::BodySize), Theme::Text);
     Piece preview = {nextType_, 0, 0, 0};
-    DrawPiece(preview, {side.x + 180.0f, side.y + 18.0f, 96.0f, 96.0f}, PieceColor(nextType_), false);
-    Ui::DrawTextCentered(font, "Score: " + std::to_string(score_), {side.x + 20.0f, 150.0f, 320.0f, 30.0f},
+    DrawPiece(preview, {side.x + 148.0f, side.y + 58.0f, 96.0f, 96.0f}, PieceColor(nextType_), false);
+    Ui::DrawTextCentered(font, "Score: " + std::to_string(score_), {side.x + 20.0f, side.y + 182.0f, side.width - 40.0f, 30.0f},
                          static_cast<float>(Theme::BodySize), Theme::Text);
-    Ui::DrawTextCentered(font, "Level: " + std::to_string(level_), {side.x + 20.0f, 195.0f, 320.0f, 30.0f},
+    Ui::DrawTextCentered(font, "Level: " + std::to_string(level_), {side.x + 20.0f, side.y + 222.0f, side.width - 40.0f, 30.0f},
                          static_cast<float>(Theme::BodySize), Theme::Text);
-    Ui::DrawTextCentered(font, "Lines: " + std::to_string(lines_), {side.x + 20.0f, 240.0f, 320.0f, 30.0f},
+    Ui::DrawTextCentered(font, "Lines: " + std::to_string(lines_), {side.x + 20.0f, side.y + 262.0f, side.width - 40.0f, 30.0f},
                          static_cast<float>(Theme::BodySize), Theme::Text);
 
     if (state_ == State::GameOver)

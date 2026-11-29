@@ -153,22 +153,22 @@ Rectangle Snake::BoardRect() const
 {
     const float width = static_cast<float>(GridWidth * CellSize);
     const float height = static_cast<float>(GridHeight * CellSize);
-    return {(Theme::ScreenW - width) / 2.0f, 108.0f, width, height};
+    return {(Theme::ScreenW - width) / 2.0f, Theme::SnakeBoardY, width, height};
 }
 
 Rectangle Snake::MenuButtonRect() const
 {
-    return {Theme::ScreenMargin, Theme::SnakeMenuY, Theme::SnakeButtonW, Theme::SnakeButtonH};
+    return {Theme::SnakeMenuX, Theme::SnakeMenuY, Theme::SnakeButtonW, Theme::SnakeButtonH};
 }
 
 Rectangle Snake::RestartButtonRect() const
 {
-    return {(Theme::ScreenW - 240.0f) / 2.0f, 390.0f, 240.0f, 48.0f};
+    return {Theme::OverlayButtonX, Theme::OverlayRestartY, Theme::OverlayButtonW, Theme::OverlayButtonH};
 }
 
 Rectangle Snake::GameOverMenuButtonRect() const
 {
-    return {(Theme::ScreenW - 240.0f) / 2.0f, 454.0f, 240.0f, 48.0f};
+    return {Theme::OverlayButtonX, Theme::OverlayMenuY, Theme::OverlayButtonW, Theme::OverlayButtonH};
 }
 
 void Snake::Draw(const Font& font) const
@@ -221,7 +221,7 @@ void Snake::Draw(const Font& font) const
     else
     {
         Ui::Button(font, MenuButtonRect(), "MAIN MENU");
-        Ui::DrawTextCentered(font, "Arrow keys / WASD to move", {0.0f, 550.0f, static_cast<float>(Theme::ScreenW), 28.0f},
+        Ui::DrawTextCentered(font, "Arrow keys / WASD to move", {160.0f, Theme::SnakeHintY, 480.0f, 28.0f},
                              static_cast<float>(Theme::SmallSize), Theme::TextDim);
     }
 }

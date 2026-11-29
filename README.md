@@ -1,6 +1,6 @@
 # Raylib Arcade Collection (C++)
 
-A modular collection of classic arcade games written in modern C++17 with [Raylib](https://www.raylib.com/). Every game implements the shared `Game` interface and is launched from one 1024x720 main menu.
+A modular collection of classic arcade games written in modern C++17 with [Raylib](https://www.raylib.com/). Every game implements the shared `Game` interface and is launched from one 800x600 main menu.
 
 ## Games
 
