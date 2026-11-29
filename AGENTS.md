@@ -11,7 +11,8 @@
 ```text
 raylib-arcade/
 ├── AGENTS.md
-├── Makefile
+├── CMakeLists.txt
+├── README.md
 ├── assets/                   # Custom fonts (.ttf), sounds (.wav/.ogg), wordlists (.txt)
 ├── include/
 │   ├── Core/
@@ -35,9 +36,10 @@ raylib-arcade/
 ```
 
 ## 3. Build & Run Commands
-- **Compile:** `make -j$(nproc)`
+- **Configure:** `cmake -B build -S .`
+- **Compile:** `cmake --build build -j$(nproc)`
 - **Run:** `./build/arcade` (run from the project root so `assets/` resolves)
-- **Clean:** `make clean`
+- **Clean:** `rm -rf build`
 - **Zero warnings allowed under `-Wall -Wextra`. Do not commit `build/` artifacts.**
 
 ## 4. Progressive Game Roadmap
@@ -58,7 +60,7 @@ Implement games in order, sharing a consistent resolution (800x600) and allowing
     - Use `'\n'` instead of `std::endl`; use `long long` (`ll`) for large integers/scores.
     - Prefer `std::unique_ptr` over raw `new`/`delete`; pass strings and containers by `const&`.
     - Keep functions concise and cohesive; avoid unnecessary comments or boilerplate wrappers.
-- **Workflow Verification:** Inspect existing headers before editing. After writing or modifying code, always run `make` to verify clean compilation before finishing.
+- **Workflow Verification:** Inspect existing headers before editing. After writing or modifying code, always run `cmake --build build` to verify clean compilation before finishing.
 
 ## 6. Graphics & Visual Design Guidelines
 Goal: a clean, readable, consistent look across all games. All visual constants live in `Core/Theme.hpp`; games must not hardcode colors, font sizes or margins.

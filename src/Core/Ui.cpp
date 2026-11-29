@@ -3,22 +3,24 @@
 
 namespace Ui {
 
-bool Button(const Font& font, Rectangle rec, const std::string& label) {
+bool IsButtonClicked(Rectangle rec) {
+    return CheckCollisionPointRec(GetMousePosition(), rec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+bool Button(const Font& font, Rectangle rec, const std::string& label, Color textColor) {
     Vector2 mousePos = GetMousePosition();
     bool hovered = CheckCollisionPointRec(mousePos, rec);
     bool clicked = false;
 
     Color bgColor = Theme::Panel;
     Color outlineColor = Theme::Line;
-    Color textColor = Theme::Text;
-
     if (hovered) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
         outlineColor = Theme::Accent;
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
             bgColor = Theme::Accent;
             textColor = Theme::Background;
-        } else if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+        } else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             clicked = true;
         }
     }

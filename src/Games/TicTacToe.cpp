@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <limits>
 #include <random>
+#include <vector>
 #include <chrono>
 
 TicTacToe::TicTacToe(Difficulty diff)
@@ -153,28 +154,24 @@ void TicTacToe::Update(float) {
 
     // Human turn (X)
     if (currentPlayer_ == Player::Human) {
-        Vector2 mousePos = GetMousePosition();
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            float cellSize = 120.0f;
-            float startX = (Theme::ScreenW - cellSize * 3) / 2.0f;
-            float startY = 160.0f;
-
-            for (int row = 0; row < 3; ++row) {
-                for (int col = 0; col < 3; ++col) {
-                    int idx = row * 3 + col;
-                    Rectangle cellRec = {
-                        startX + col * cellSize,
-                        startY + row * cellSize,
-                        cellSize, cellSize
-                    };
-                    if (CheckCollisionPointRec(mousePos, cellRec) && board_[idx] == Cell::Empty) {
-                        board_[idx] = Cell::X;
-                        CheckWin();
-                        if (state_ == GameState::Playing) {
-                            currentPlayer_ = Player::AI;
-                        }
-                        return;
+        const float cellSize = Theme::TicCellSize;
+        const float startX = (Theme::ScreenW - cellSize * 3) / 2.0f;
+        const float startY = Theme::TicBoardY;
+        for (int row = 0; row < 3; ++row) {
+            for (int col = 0; col < 3; ++col) {
+                const int idx = row * 3 + col;
+                const Rectangle cellRec = {
+                    startX + col * cellSize,
+                    startY + row * cellSize,
+                    cellSize, cellSize
+                };
+                if (Ui::IsButtonClicked(cellRec) && board_[idx] == Cell::Empty) {
+                    board_[idx] = Cell::X;
+                    CheckWin();
+                    if (state_ == GameState::Playing) {
+                        currentPlayer_ = Player::AI;
                     }
+                    return;
                 }
             }
         }
@@ -215,12 +212,12 @@ void TicTacToe::Update(float) {
 }
 
 void TicTacToe::Draw(const Font& font) const {
-    float cellSize = 120.0f;
-    float startX = (Theme::ScreenW - cellSize * 3) / 2.0f;
-    float startY = 160.0f;
+    const float cellSize = Theme::TicCellSize;
+    const float startX = (Theme::ScreenW - cellSize * 3) / 2.0f;
+    const float startY = Theme::TicBoardY;
 
     // Title
-    Rectangle titleArea = {(Theme::ScreenW - 400) / 2.0f, 30, 400, 50};
+    Rectangle titleArea = {(Theme::ScreenW - 400) / 2.0f, Theme::TicTitleY, 400, 50};
     Ui::DrawTextCentered(font, "TIC-TAC-TOE", titleArea, (float)Theme::HeadingSize, Theme::Accent);
 
     // Difficulty indicator
@@ -228,7 +225,7 @@ void TicTacToe::Draw(const Font& font) const {
                           (difficulty_ == Difficulty::Medium) ? "MEDIUM" : "HARD";
     Color diffColor = (difficulty_ == Difficulty::Easy) ? Theme::Good :
                       (difficulty_ == Difficulty::Medium) ? Theme::Warn : Theme::Bad;
-    Rectangle diffArea = {(Theme::ScreenW - 400) / 2.0f, 78, 400, 25};
+    Rectangle diffArea = {(Theme::ScreenW - 400) / 2.0f, Theme::TicDifficultyY, 400, 25};
     Ui::DrawTextCentered(font, std::string("Difficulty: ") + diffStr, diffArea, (float)Theme::SmallSize, diffColor);
 
     // Status text
@@ -247,7 +244,7 @@ void TicTacToe::Draw(const Font& font) const {
         status = "Draw!";
         statusColor = Theme::TextDim;
     }
-    Rectangle statusArea = {(Theme::ScreenW - 400) / 2.0f, 105, 400, 30};
+    Rectangle statusArea = {(Theme::ScreenW - 400) / 2.0f, Theme::TicStatusY, 400, 30};
     Ui::DrawTextCentered(font, status, statusArea, (float)Theme::BodySize, statusColor);
 
     // Draw grid
@@ -303,7 +300,7 @@ void TicTacToe::Draw(const Font& font) const {
             startX + (winLine_[2] % 3) * cellSize + cellSize / 2.0f,
             startY + (winLine_[2] / 3) * cellSize + cellSize / 2.0f
         };
-        DrawLineEx(p1, p3, 6.0f, Theme::Good);
+        DrawLineEx(p1, p3, Theme::TicLineThickness, Theme::Good);
     }
 
     // Bottom hint

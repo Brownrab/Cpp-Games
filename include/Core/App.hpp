@@ -4,6 +4,7 @@
 #include <string>
 #include "Game.hpp"
 #include "Games/TicTacToe.hpp"
+#include "Games/GuessNumber.hpp"
 
 enum class AppState {
     MainMenu,
@@ -27,6 +28,8 @@ private:
     void DrawGuessNumberRange() const;
     void StartGame(int id);
     void DrawMainMenu() const;
+    void SetRangeInputFocus(bool left);
+    bool TryStartGuessNumber();
 
     AppState state_;
     std::unique_ptr<Game> currentGame_;

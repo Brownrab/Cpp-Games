@@ -2,9 +2,14 @@
 #include "Core/Theme.hpp"
 #include "Core/Ui.hpp"
 #include "Games/GuessNumber.hpp"
+#include "Games/Hangman.hpp"
+#include "Games/Snake.hpp"
+#include "Games/Tetris.hpp"
 #include "Games/TicTacToe.hpp"
-#include <iostream>
 #include <algorithm>
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
 
 App::App()
     : state_(AppState::MainMenu), currentGameId_(0), running_(true),
@@ -50,7 +55,7 @@ void App::Run() {
             UpdateGuessNumberRange();
         } else if (state_ == AppState::Playing && currentGame_) {
             currentGame_->Update(dt);
-            if (currentGame_->IsFinished() || IsKeyPressed(KEY_ESCAPE)) {
+            if (currentGame_->IsFinished()) {
                 state_ = AppState::MainMenu;
                 currentGame_.reset();
             }
@@ -81,32 +86,30 @@ void App::UpdateMainMenu() {
     float startY = 130.0f;
     float gap = 14.0f;
 
-    Vector2 mousePos = GetMousePosition();
-
     for (int i = 0; i < 5; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
-        if (CheckCollisionPointRec(mousePos, rec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (Ui::IsButtonClicked(rec)) {
             if (i == 0) {
                 state_ = AppState::SelectRange;
                 inputBufferL_ = std::to_string(guessNumberL_);
                 inputBufferR_ = std::to_string(guessNumberR_);
-                inputGuessNumberL_ = true;
-                inputGuessNumberR_ = false;
+                SetRangeInputFocus(true);
             } else if (i == 1) {
                 state_ = AppState::SelectDifficulty;
+            } else if (i >= 2) {
+                StartGame(i + 1);
             }
+            return;
         }
     }
 
     Rectangle exitRec = {btnX, startY + 5 * (btnHeight + gap) + 12.0f, btnWidth, btnHeight};
-    if (CheckCollisionPointRec(mousePos, exitRec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    if (Ui::IsButtonClicked(exitRec)) {
         running_ = false;
     }
 }
 
 void App::UpdateTicTacToeDifficulty() {
-    Vector2 mousePos = GetMousePosition();
-
     float btnWidth = 200.0f;
     float btnHeight = 40.0f;
     float btnX = (Theme::ScreenW - btnWidth) / 2.0f;
@@ -115,7 +118,7 @@ void App::UpdateTicTacToeDifficulty() {
 
     for (int i = 0; i < 3; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
-        if (CheckCollisionPointRec(mousePos, rec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if (Ui::IsButtonClicked(rec)) {
             ticTacToeDifficulty_ = (TicTacToe::Difficulty)i;
             StartGame(2);
             return;
@@ -123,7 +126,7 @@ void App::UpdateTicTacToeDifficulty() {
     }
 
     Rectangle backRec = {btnX, startY + 3 * (btnHeight + gap) + 8.0f, btnWidth, btnHeight};
-    if (CheckCollisionPointRec(mousePos, backRec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    if (Ui::IsButtonClicked(backRec)) {
         state_ = AppState::MainMenu;
     }
 
@@ -160,40 +163,15 @@ void App::DrawTicTacToeDifficulty() const {
     };
     Color diffColors[3] = {Theme::Good, Theme::Warn, Theme::Bad};
 
-    Vector2 mousePos = GetMousePosition();
-
     for (int i = 0; i < 3; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
-        bool hovered = CheckCollisionPointRec(mousePos, rec);
-
-        Color bgColor = Theme::Panel;
-        Color outlineColor = Theme::Line;
-        if (hovered) {
-            SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-            outlineColor = Theme::Accent;
-        }
-
-        DrawRectangleRounded(rec, Theme::PanelRounding, 8, bgColor);
-        DrawRectangleRoundedLinesEx(rec, Theme::PanelRounding, 8, 2.0f, outlineColor);
-        Ui::DrawTextCentered(font_, diffNames[i], rec, (float)Theme::BodySize, diffColors[i]);
-
+        Ui::Button(font_, rec, diffNames[i], diffColors[i]);
         Rectangle descRec = {btnX, rec.y + btnHeight + 2, btnWidth, 16};
         Ui::DrawTextCentered(font_, diffDesc[i], descRec, (float)Theme::SmallSize, Theme::TextDim);
     }
 
     Rectangle backRec = {btnX, startY + 3 * (btnHeight + gap) + 8.0f, btnWidth, btnHeight};
-    bool backHovered = CheckCollisionPointRec(mousePos, backRec);
-    Color backBg = Theme::Panel;
-    Color backOutline = Theme::Line;
-    Color backText = Theme::TextDim;
-    if (backHovered) {
-        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-        backOutline = Theme::Accent;
-        backText = Theme::Text;
-    }
-    DrawRectangleRounded(backRec, Theme::PanelRounding, 8, backBg);
-    DrawRectangleRoundedLinesEx(backRec, Theme::PanelRounding, 8, 2.0f, backOutline);
-    Ui::DrawTextCentered(font_, "Back", backRec, (float)Theme::BodySize, backText);
+    Ui::Button(font_, backRec, "Back", Theme::TextDim);
 }
 
 void App::UpdateGuessNumberRange() {
@@ -239,33 +217,20 @@ void App::UpdateGuessNumberRange() {
     }
 
     if (IsKeyPressed(KEY_TAB)) {
-        inputGuessNumberL_ = !inputGuessNumberL_;
-        inputGuessNumberR_ = !inputGuessNumberR_;
+        SetRangeInputFocus(inputGuessNumberR_);
     }
 
     if (IsKeyPressed(KEY_ENTER)) {
-        long long l = inputBufferL_.empty() ? 1 : std::stoll(inputBufferL_);
-        long long r = inputBufferR_.empty() ? 100 : std::stoll(inputBufferR_);
-        if (l < r && r <= 1000000000000000000LL) {
-            guessNumberL_ = l;
-            guessNumberR_ = r;
-            StartGame(1);
-        }
+        TryStartGuessNumber();
     }
 
     Rectangle startRec = {inputX, startY + 2 * (inputH + gap) + 8.0f, inputW, inputH};
-    if (CheckCollisionPointRec(mousePos, startRec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        long long l = inputBufferL_.empty() ? 1 : std::stoll(inputBufferL_);
-        long long r = inputBufferR_.empty() ? 100 : std::stoll(inputBufferR_);
-        if (l < r && r <= 1000000000000000000LL) {
-            guessNumberL_ = l;
-            guessNumberR_ = r;
-            StartGame(1);
-        }
+    if (Ui::IsButtonClicked(startRec)) {
+        TryStartGuessNumber();
     }
 
     Rectangle cancelRec = {inputX, startY + 3 * (inputH + gap) + 8.0f, inputW, inputH};
-    if (CheckCollisionPointRec(mousePos, cancelRec) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    if (Ui::IsButtonClicked(cancelRec)) {
         state_ = AppState::MainMenu;
     }
 
@@ -317,46 +282,74 @@ void App::DrawGuessNumberRange() const {
     Ui::DrawTextCentered(font_, "R (max, ≤ 1e18)", rightLabel, (float)Theme::SmallSize, Theme::TextDim);
     Ui::DrawTextCentered(font_, inputBufferR_.empty() ? "100" : inputBufferR_, rightRec, (float)Theme::HeadingSize, Theme::Text);
 
-    Vector2 mousePos = GetMousePosition();
-
     Rectangle startRec = {inputX, startY + 2 * (inputH + gap) + 8.0f, inputW, inputH};
-    bool startHovered = CheckCollisionPointRec(mousePos, startRec);
-    Color startBg = Theme::Panel;
-    Color startOutline = Theme::Line;
-    Color startText = Theme::Accent;
-    if (startHovered) {
-        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-        startOutline = Theme::Accent;
-    }
-    DrawRectangleRounded(startRec, Theme::PanelRounding, 8, startBg);
-    DrawRectangleRoundedLinesEx(startRec, Theme::PanelRounding, 8, 2.0f, startOutline);
-    Ui::DrawTextCentered(font_, "Start Game", startRec, (float)Theme::BodySize, startText);
+    Ui::Button(font_, startRec, "Start Game", Theme::Accent);
 
     Rectangle cancelRec = {inputX, startY + 3 * (inputH + gap) + 8.0f, inputW, inputH};
-    bool cancelHovered = CheckCollisionPointRec(mousePos, cancelRec);
-    Color cancelBg = Theme::Panel;
-    Color cancelOutline = Theme::Line;
-    Color cancelText = Theme::TextDim;
-    if (cancelHovered) {
-        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-        cancelOutline = Theme::Accent;
-        cancelText = Theme::Text;
-    }
-    DrawRectangleRounded(cancelRec, Theme::PanelRounding, 8, cancelBg);
-    DrawRectangleRoundedLinesEx(cancelRec, Theme::PanelRounding, 8, 2.0f, cancelOutline);
-    Ui::DrawTextCentered(font_, "Cancel", cancelRec, (float)Theme::BodySize, cancelText);
+    Ui::Button(font_, cancelRec, "Cancel", Theme::TextDim);
 }
 
-void App::StartGame(int id) {
-    currentGameId_ = id;
-    if (id == 1) {
-        currentGame_ = std::make_unique<GuessNumber>(guessNumberL_, guessNumberR_);
-    } else if (id == 2) {
-        currentGame_ = std::make_unique<TicTacToe>(ticTacToeDifficulty_);
-    } else {
-        currentGame_ = nullptr;
+void App::SetRangeInputFocus(bool left)
+{
+    inputGuessNumberL_ = left;
+    inputGuessNumberR_ = !left;
+}
+
+bool App::TryStartGuessNumber()
+{
+    auto parseRangeValue = [](const std::string& text, long long fallback, long long& value) {
+        if (text.empty()) {
+            value = fallback;
+            return true;
+        }
+        char* end = nullptr;
+        errno = 0;
+        const long long parsed = std::strtoll(text.c_str(), &end, 10);
+        if (errno == ERANGE || end == text.c_str() || *end != '\0') {
+            return false;
+        }
+        value = parsed;
+        return true;
+    };
+
+    long long left = 0;
+    long long right = 0;
+    if (!parseRangeValue(inputBufferL_, 1, left) || !parseRangeValue(inputBufferR_, 100, right) ||
+        left < 1 || left >= right || right > 1000000000000000000LL) {
+        return false;
     }
-    state_ = AppState::Playing;
+    guessNumberL_ = left;
+    guessNumberR_ = right;
+    StartGame(1);
+    return true;
+}
+
+void App::StartGame(int id)
+{
+    currentGameId_ = id;
+    switch (id) {
+        case 1:
+            currentGame_ = std::make_unique<GuessNumber>(guessNumberL_, guessNumberR_);
+            break;
+        case 2:
+            currentGame_ = std::make_unique<TicTacToe>(ticTacToeDifficulty_);
+            break;
+        case 3:
+            currentGame_ = std::make_unique<Hangman>();
+            break;
+        case 4:
+            currentGame_ = std::make_unique<Snake>();
+            break;
+        case 5:
+            currentGame_ = std::make_unique<Tetris>();
+            break;
+        default:
+            currentGame_.reset();
+            break;
+    }
+    if (currentGame_) {
+        state_ = AppState::Playing;
+    }
 }
 
 void App::DrawMainMenu() const {
@@ -369,9 +362,9 @@ void App::DrawMainMenu() const {
     const char* gameNames[5] = {
         "Level 1: Guess the Number",
         "Level 2: Tic-Tac-Toe",
-        "Level 3: Hangman (Locked)",
-        "Level 4: Real-Time Snake (Locked)",
-        "Level 5: Tetris (Locked)"
+        "Level 3: Hangman",
+        "Level 4: Real-Time Snake",
+        "Level 5: Tetris"
     };
 
     float btnWidth = 320.0f;
@@ -380,41 +373,13 @@ void App::DrawMainMenu() const {
     float startY = 130.0f;
     float gap = 14.0f;
 
-    Vector2 mousePos = GetMousePosition();
-
     for (int i = 0; i < 5; ++i) {
         Rectangle rec = {btnX, startY + i * (btnHeight + gap), btnWidth, btnHeight};
-        bool hovered = CheckCollisionPointRec(mousePos, rec);
-        
-        Color bgColor = Theme::Panel;
-        Color outlineColor = Theme::Line;
-        Color textColor = (i <= 1) ? Theme::Text : Theme::TextDim;
-
-        if (hovered) {
-            SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-            outlineColor = Theme::Accent;
-            if (i == 0 || i == 1) textColor = Theme::Accent;
-        }
-
-        DrawRectangleRounded(rec, Theme::PanelRounding, 8, bgColor);
-        DrawRectangleRoundedLinesEx(rec, Theme::PanelRounding, 8, 2.0f, outlineColor);
-        Ui::DrawTextCentered(font_, gameNames[i], rec, (float)Theme::BodySize, textColor);
+        Ui::Button(font_, rec, gameNames[i]);
     }
 
     Rectangle exitRec = {btnX, startY + 5 * (btnHeight + gap) + 12.0f, btnWidth, btnHeight};
-    bool exitHovered = CheckCollisionPointRec(mousePos, exitRec);
-    Color exitBg = Theme::Panel;
-    Color exitOutline = Theme::Line;
-    Color exitText = Theme::Bad;
-
-    if (exitHovered) {
-        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-        exitOutline = Theme::Bad;
-    }
-
-    DrawRectangleRounded(exitRec, Theme::PanelRounding, 8, exitBg);
-    DrawRectangleRoundedLinesEx(exitRec, Theme::PanelRounding, 8, 2.0f, exitOutline);
-    Ui::DrawTextCentered(font_, "Exit Arcade", exitRec, (float)Theme::BodySize, exitText);
+    Ui::Button(font_, exitRec, "Exit Arcade", Theme::Bad);
 
     Rectangle hintRec = {0, Theme::ScreenH - 40, Theme::ScreenW, 30};
     Ui::DrawTextCentered(font_, "Press ESC during any game to return to main menu", hintRec, (float)Theme::SmallSize, Theme::TextDim);

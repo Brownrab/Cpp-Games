@@ -1,82 +1,65 @@
 # Raylib Arcade Collection (C++)
 
-A collection of classic arcade games written in **Modern C++ (C++17)** using the **Raylib** graphics library.
+A modular collection of classic arcade games written in modern C++17 with [Raylib](https://www.raylib.com/). Every game implements the shared `Game` interface and is launched from one 800x600 main menu.
 
-## Completed Games
+## Games
 
-1. **Level 1 — Guess the Number**
-   - Customizable range [L, R] up to 10^18.
-   - Intuitive number input, attempt counter, and color-coded feedback (Too High / Too Low / Win).
+1. **Guess the Number** — Choose a range up to `1e18`, enter guesses with the keyboard, and receive high/low feedback.
+2. **Tic-Tac-Toe** — Play X against an AI with Easy, Medium, or Hard (unbeatable Minimax) difficulty.
+3. **Hangman** — Guess a word using keyboard or clickable A-Z buttons. Words load from `assets/words.txt` with a built-in fallback list.
+4. **Snake** — Guide the snake with arrow keys or WASD, eat food, grow, and avoid walls and yourself.
+5. **Tetris** — Move and rotate tetrominoes, clear lines, use the ghost piece and next-piece preview, and build your score.
 
-2. **Level 2 — Tic-Tac-Toe (3x3)**
-   - Play against AI with the **Minimax** algorithm.
-   - 3 difficulty levels: **Easy** (80% random), **Medium** (50% random), **Hard** (Unbeatable / perfect Minimax).
-   - Visual win-line highlight and quick replay support.
+## Requirements
 
-3. **Upcoming Levels (In Development)**
-   - Level 3: Hangman
-   - Level 4: Real-Time Snake
-   - Level 5: Tetris
+- C++17 compiler (`g++` recommended)
+- CMake 3.16 or newer
+- Raylib development package (`raylib-devel` on Fedora, `libraylib-dev` on Ubuntu/Debian)
 
----
+Fedora:
 
-## System Requirements & Installation
-
-- **OS:** Linux (Fedora, Ubuntu, etc.)
-- **Library:** `raylib-devel` (or `raylib`)
-- **Compiler:** `g++` with C++17 support, `cmake` (≥ 3.16)
-
-On Fedora Linux:
 ```bash
-sudo dnf install raylib-devel gcc-c++ cmake make
+sudo dnf install raylib-devel gcc-c++ cmake
 ```
 
-On Ubuntu/Debian:
+Ubuntu/Debian:
+
 ```bash
-sudo apt install libraylib-dev g++ cmake make
+sudo apt install libraylib-dev g++ cmake
 ```
 
----
+## Build and run
 
-## Build & Run
+Run the executable from the project root so the font and word bank paths resolve:
 
-1. **Configure with CMake:**
-   ```bash
-   cmake -B build -S .
-   ```
+```bash
+cmake -B build -S .
+cmake --build build -j$(nproc)
+./build/arcade
+```
 
-2. **Build:**
-   ```bash
-   cmake --build build -j$(nproc)
-   ```
+## Controls
 
-3. **Run (from project root):**
-   ```bash
-   ./build/arcade
-   ```
+- **Main menu:** Click a game. Guess the Number opens a range editor; Tic-Tac-Toe opens difficulty selection.
+- **All games:** `ESC` returns to the main menu.
+- **Guess the Number:** Type digits, `Backspace` deletes, `Enter` submits. Use `Tab` to switch range fields.
+- **Tic-Tac-Toe:** Click an empty cell. After a result, `Enter` or `R` starts a new round.
+- **Hangman:** Press `A-Z` or click a letter. After a result, `Enter` or `R` restarts.
+- **Snake:** Arrow keys/WASD move. After game over, `Enter` or `R` restarts.
+- **Tetris:** Arrow keys/A,D move, Up/W rotates, Down/S soft-drops, and Space hard-drops. After game over, `Enter` or `R` restarts.
 
-4. **Clean build:**
-   ```bash
-   rm -rf build
-   ```
-
----
-
-## Directory Structure
+## Structure
 
 ```text
-raylib-arcade/
-├── CMakeLists.txt
-├── assets/                 # Font (.ttf) and assets
-├── include/
-│   ├── Core/               # App framework, Theme, UI & Game base class
-│   └── Games/              # Game headers (GuessNumber, TicTacToe, ...)
-└── src/
-    ├── main.cpp            # Entry point
-    ├── Core/               # UI & App state machine implementation
-    └── Games/              # Game logic implementations
+include/Core/       Shared App, Game, Theme, and UI helpers
+include/Games/      Game interfaces
+src/Core/            App and UI implementation
+src/Games/          Game implementations
+assets/font.ttf     Shared font (optional; Raylib default is used if unavailable)
+assets/words.txt    Hangman word bank (optional; fallback words are built in)
 ```
 
-## License
-Developed in clean C++17, strictly adhering to `-Wall -Wextra` (0 compiler warnings).
+## Quality checks
+
+The project is compiled as C++17 with `-Wall -Wextra`. It avoids platform-specific console APIs and keeps Raylib drawing inside the application render loop.
 

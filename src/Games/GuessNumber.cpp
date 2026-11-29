@@ -3,6 +3,7 @@
 #include "Core/Ui.hpp"
 #include <raylib.h>
 #include <chrono>
+#include <cstdlib>
 #include <random>
 
 GuessNumber::GuessNumber(long long l, long long r)
@@ -49,7 +50,12 @@ void GuessNumber::Update(float) {
     }
 
     if (IsKeyPressed(KEY_ENTER) && !inputBuffer_.empty()) {
-        long long guess = std::stoll(inputBuffer_);
+        char* end = nullptr;
+        const long long guess = std::strtoll(inputBuffer_.c_str(), &end, 10);
+        if (end == inputBuffer_.c_str() || *end != '\0') {
+            inputBuffer_.clear();
+            return;
+        }
         attempts_++;
         if (guess < targetNumber_) feedback_ = "Too Low!";
         else if (guess > targetNumber_) feedback_ = "Too High!";
