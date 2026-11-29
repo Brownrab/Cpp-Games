@@ -1,0 +1,47 @@
+#pragma once
+#include <raylib.h>
+#include <memory>
+#include <string>
+#include "Game.hpp"
+#include "Games/TicTacToe.hpp"
+
+enum class AppState {
+    MainMenu,
+    Playing,
+    SelectDifficulty,
+    SelectRange
+};
+
+class App {
+public:
+    App();
+    ~App();
+
+    void Run();
+
+private:
+    void UpdateMainMenu();
+    void UpdateTicTacToeDifficulty();
+    void DrawTicTacToeDifficulty() const;
+    void UpdateGuessNumberRange();
+    void DrawGuessNumberRange() const;
+    void StartGame(int id);
+    void DrawMainMenu() const;
+
+    AppState state_;
+    std::unique_ptr<Game> currentGame_;
+    int currentGameId_;
+    Font font_;
+    bool running_;
+    
+    // TicTacToe difficulty settings
+    TicTacToe::Difficulty ticTacToeDifficulty_;
+    
+    // GuessNumber range settings
+    long long guessNumberL_;
+    long long guessNumberR_;
+    bool inputGuessNumberL_;
+    bool inputGuessNumberR_;
+    std::string inputBufferL_;
+    std::string inputBufferR_;
+};
